@@ -1,0 +1,8 @@
+[package]
+name = "antigravity-auto-confirm"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+uiautomation = "0.13"
+chrono = "=0.4.38"
