@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoConfirm Antigravity</title>
+  <style>
+    :root {
+      --bg-app: #f7f7f8;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f2f4;
+      --bg-hover: #eaecef;
+      --text-primary: #111113;
+      --text-secondary: #55575e;
+      --text-muted: #767880;
+      --border: #e4e5e9;
+      --border-strong: #d0d2d9;
+      --accent: #111113;
+      --accent-hover: #27272a;
+      --accent-fg: #ffffff;
+      --status-ok: #15803d;
+      --status-ok-bg: #dcfce7;
+      --status-warn: #b45309;
+      --status-warn-bg: #fef3c7;
+      --status-idle: #52525b;
+      --status-idle-bg: #f4f4f5;
+      --danger: #b91c1c;
+      --focus-ring: rgba(17, 17, 19, 0.25);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+      --transition-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
+      --transition-base: 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    html[data-theme="dark"] {
+      --bg-app: #0a0a0b;
+      --bg-surface: #141416;
+      --bg-subtle: #1c1c20;
+      --bg-hover: #25252a;
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #82828c;
+      --border: #26262b;
+      --border-strong: #34343c;
+      --accent: #f4f4f5;
+      --accent-hover: #d4d4d8;
+      --accent-fg: #09090b;
+      --status-ok: #4ade80;
+      --status-ok-bg: rgba(34, 197, 94, 0.14);
+      --status-warn: #fbbf24;
+      --status-warn-bg: rgba(245, 158, 11, 0.14);
+      --status-idle: #a1a1aa;
+      --status-idle-bg: #27272a;
+      --danger: #f87171;
+      --focus-ring: rgba(244, 244, 245, 0.3);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 16px;
+      gap: 14px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .version-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 0 6px;
+      border-radius: 999px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn:active {
+      opacity: 0.78;
+    }
+
+    .icon-btn:focus-visible,
+    .btn:focus-visible,
+    .tab-btn:focus-visible,
+    input:focus-visible,
+    .switch input:focus-visible + .slider {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Status Hero */
+    .status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: var(--status-ok-bg);
+      color: var(--status-ok);
+    }
+
+    .badge-idle {
+      background: var(--status-idle-bg);
+      color: var(--status-idle);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge-ok .dot {
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .target-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .target-pill.detected {
+      color: var(--status-ok);
+      font-weight: 500;
+    }
+
+    .btn {
+      width: 100%;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      opacity: 0.82;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      height: 34px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    /* Activity log */
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .link-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 230px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .log-time {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .log-msg {
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    /* Settings Form */
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .field input[type="text"],
+    .field input[type="number"] {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      transition: border-color var(--transition-fast), background var(--transition-fast);
+    }
+
+    .field input:focus {
+      background: var(--bg-surface);
+      border-color: var(--accent);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 0;
+    }
+
+    .toggle-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toggle-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .toggle-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: var(--border-strong);
+      border-radius: 999px;
+      transition: background var(--transition-base);
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background: var(--bg-surface);
+      border-radius: 50%;
+      transition: transform var(--transition-base);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+      background: var(--accent-fg);
+    }
+
+    /* Footer hint */
+    .footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 2px 2px 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--accent);
+      color: var(--accent-fg);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-base), transform var(--transition-base);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">AutoConfirm</div>
+          <div class="brand-sub">
+            <span>Antigravity Helper</span>
+            <span class="version-pill">v0.2.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="themeBtn" class="icon-btn" type="button" aria-label="Chuyển giao diện Sáng/Tối" title="Chuyển giao diện Sáng / Tối">
+          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+
+        <button id="trayBtn" class="icon-btn" type="button" aria-label="Thu gọn xuống khay hệ thống" title="Thu gọn xuống System Tray">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v10"></path>
+            <path d="m8 11 4 4 4-4"></path>
+            <path d="M5 19h14"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="card" aria-label="Trạng thái hoạt động">
+      <div class="status-top">
+        <span id="statusBadge" class="badge badge-ok">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="statusText">Đang theo dõi</span>
+        </span>
+        <span id="targetPill" class="target-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8M12 17v4"></path>
+          </svg>
+          <span id="targetText">Đang tìm Antigravity...</span>
+        </span>
+      </div>
+
+      <button id="toggleBtn" class="btn btn-primary" type="button">
+        <svg id="toggleIconPause" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <svg id="toggleIconPlay" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+          <polygon points="6 3 20 12 6 21 6 3"></polygon>
+        </svg>
+        <span id="toggleLabel">Tạm dừng theo dõi</span>
+      </button>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Đã tự động xác nhận</div>
+          <div id="confirmCount" class="stat-value">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Lần gần nhất</div>
+          <div id="lastConfirmed" class="stat-value">--:--:--</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="Điều hướng chính">
+      <button class="tab-btn" role="tab" id="tabActivity" aria-selected="true" aria-controls="panelActivity" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+        </svg>
+        <span>Nhật ký</span>
+      </button>
+      <button class="tab-btn" role="tab" id="tabSettings" aria-selected="false" aria-controls="panelSettings" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Cài đặt</span>
+      </button>
+    </div>
+
+    <section id="panelActivity" class="panel active" role="tabpanel" aria-labelledby="tabActivity">
+      <div class="card">
+        <div class="panel-header">
+          <span class="panel-title">Hoạt động gần đây</span>
+          <button id="clearLogsBtn" class="link-btn" type="button">Xóa nhật ký</button>
+        </div>
+        <div id="logList" class="log-list">
+          <div class="empty-state">Chưa có sự kiện nào. Tool sẽ tự động bấm Enter khi phát hiện nút Confirm.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panelSettings" class="panel" role="tabpanel" aria-labelledby="tabSettings">
+      <div class="card">
+        <form id="settingsForm" class="form-grid">
+          <div class="field-row">
+            <div class="field">
+              <label for="windowKeyword">Từ khóa cửa sổ</label>
+              <input id="windowKeyword" type="text" required />
+            </div>
+            <div class="field">
+              <label for="buttonKeyword">Từ khóa nút</label>
+              <input id="buttonKeyword" type="text" required />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="pollMs">Chu kỳ quét (ms)</label>
+              <input id="pollMs" type="number" min="150" max="5000" step="50" required />
+            </div>
+            <div class="field">
+              <label for="cooldownMs">Nghỉ chống lặp (ms)</label>
+              <input id="cooldownMs" type="number" min="300" max="10000" step="100" required />
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Đóng cửa sổ sẽ ẩn xuống Tray</span>
+              <span class="toggle-desc">Giữ app chạy nền ở góc dưới thanh tác vụ</span>
+            </div>
+            <label class="switch">
+              <input id="closeToTray" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Khởi động ẩn dưới Tray</span>
+              <span class="toggle-desc">Không bật cửa sổ khi vừa mở máy</span>
+            </div>
+            <label class="switch">
+              <input id="startMinimized" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Tự động chạy cùng Windows</span>
+              <span class="toggle-desc">Khởi chạy tự động khi đăng nhập Windows</span>
+            </div>
+            <label class="switch">
+              <input id="autoStart" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
+        </form>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Chạy nền an toàn trên Windows UIA</span>
+      <button id="quitBtn" class="link-btn" type="button">Thoát hoàn toàn</button>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const send = (payload) => {
+      if (window.ipc && window.ipc.postMessage) {
+        window.ipc.postMessage(JSON.stringify(payload));
+      }
+    };
+
+    let currentTheme = 'light';
+    let formInitialized = false;
+
+    const showToast = (msg) => {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+    };
+
+    const applyTheme = (theme) => {
+      currentTheme = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      document.getElementById('iconSun').style.display = currentTheme === 'dark' ? 'block' : 'none';
+      document.getElementById('iconMoon').style.display = currentTheme === 'light' ? 'block' : 'none';
+    };
+
+    // Tabs
+    const tabActivity = document.getElementById('tabActivity');
+    const tabSettings = document.getElementById('tabSettings');
+    const panelActivity = document.getElementById('panelActivity');
+    const panelSettings = document.getElementById('panelSettings');
+
+    const switchTab = (tab) => {
+      const isActivity = tab === 'activity';
+      tabActivity.setAttribute('aria-selected', String(isActivity));
+      tabSettings.setAttribute('aria-selected', String(!isActivity));
+      panelActivity.classList.toggle('active', isActivity);
+      panelSettings.classList.toggle('active', !isActivity);
+    };
+
+    tabActivity.addEventListener('click', () => switchTab('activity'));
+    tabSettings.addEventListener('click', () => switchTab('settings'));
+
+    // Controls
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const next = currentTheme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      send({ type: 'set_theme', theme: next });
+    });
+
+    document.getElementById('trayBtn').addEventListener('click', () => {
+      send({ type: 'minimize_to_tray' });
+    });
+
+    document.getElementById('toggleBtn').addEventListener('click', () => {
+      send({ type: 'toggle_running' });
+    });
+
+    document.getElementById('clearLogsBtn').addEventListener('click', () => {
+      send({ type: 'clear_logs' });
+    });
+
+    document.getElementById('quitBtn').addEventListener('click', () => {
+      send({ type: 'quit' });
+    });
+
+    document.getElementById('settingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      send({
+        type: 'save_config',
+        config: {
+          theme: currentTheme,
+          window_keyword: document.getElementById('windowKeyword').value.trim() || 'Antigravity',
+          button_keyword: document.getElementById('buttonKeyword').value.trim() || 'Confirm',
+          poll_ms: Math.max(150, parseInt(document.getElementById('pollMs').value, 10) || 500),
+          cooldown_ms: Math.max(300, parseInt(document.getElementById('cooldownMs').value, 10) || 1500),
+          close_to_tray: document.getElementById('closeToTray').checked,
+          start_minimized: document.getElementById('startMinimized').checked,
+          auto_start: document.getElementById('autoStart').checked,
+        }
+      });
+      showToast('Đã lưu cài đặt');
+    });
+
+    // State update from Rust
+    window.__onState = (state) => {
+      applyTheme(state.config.theme);
+
+      const badge = document.getElementById('statusBadge');
+      const statusText = document.getElementById('statusText');
+      const toggleBtn = document.getElementById('toggleBtn');
+      const toggleLabel = document.getElementById('toggleLabel');
+      const iconPause = document.getElementById('toggleIconPause');
+      const iconPlay = document.getElementById('toggleIconPlay');
+
+      if (state.running) {
+        badge.className = 'badge badge-ok';
+        statusText.textContent = 'Đang theo dõi';
+        toggleBtn.className = 'btn btn-secondary';
+        toggleLabel.textContent = 'Tạm dừng theo dõi';
+        iconPause.style.display = 'block';
+        iconPlay.style.display = 'none';
+      } else {
+        badge.className = 'badge badge-idle';
+        statusText.textContent = 'Đã tạm dừng';
+        toggleBtn.className = 'btn btn-primary';
+        toggleLabel.textContent = 'Bắt đầu theo dõi';
+        iconPause.style.display = 'none';
+        iconPlay.style.display = 'block';
+      }
+
+      const targetPill = document.getElementById('targetPill');
+      const targetText = document.getElementById('targetText');
+      targetPill.classList.toggle('detected', state.window_detected);
+      targetText.textContent = state.window_detected
+        ? 'Đã phát hiện Antigravity'
+        : 'Đang chờ Antigravity';
+
+      document.getElementById('confirmCount').textContent = String(state.confirm_count);
+      document.getElementById('lastConfirmed').textContent = state.last_confirmed || '--:--:--';
+
+      // Logs
+      const logList = document.getElementById('logList');
+      if (!state.logs || state.logs.length === 0) {
+        logList.innerHTML = '<div class="empty-state">Chưa có sự kiện nào. Tool sẽ tự động bấm Enter khi phát hiện nút Confirm.</div>';
+      } else {
+        logList.innerHTML = '';
+        for (const item of state.logs) {
+          const row = document.createElement('div');
+          row.className = 'log-item';
+          const time = document.createElement('span');
+          time.className = 'log-time';
+          time.textContent = item.time;
+          const msg = document.createElement('span');
+          msg.className = 'log-msg';
+          msg.textContent = item.message;
+          row.appendChild(time);
+          row.appendChild(msg);
+          logList.appendChild(row);
+        }
+      }
+
+      if (!formInitialized) {
+        document.getElementById('windowKeyword').value = state.config.window_keyword;
+        document.getElementById('buttonKeyword').value = state.config.button_keyword;
+        document.getElementById('pollMs').value = state.config.poll_ms;
+        document.getElementById('cooldownMs').value = state.config.cooldown_ms;
+        document.getElementById('closeToTray').checked = state.config.close_to_tray;
+        document.getElementById('startMinimized').checked = state.config.start_minimized;
+        document.getElementById('autoStart').checked = state.config.auto_start;
+        formInitialized = true;
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      send({ type: 'ready' });
+    });
+  </script>
+</body>
+</html>

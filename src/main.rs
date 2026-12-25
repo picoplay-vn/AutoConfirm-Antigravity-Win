@@ -1,89 +1,234 @@
-use std::env;
-use std::thread;
-use std::time::Duration;
-use uiautomation::controls::ControlType;
-use uiautomation::UIAutomation;
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-struct Config {
-    window_keyword: String,
-    button_keyword: String,
-    poll_interval: Duration,
-    cooldown: Duration,
+mod config;
+mod icon;
+mod watcher;
+
+use config::AppConfig;
+use serde::Deserialize;
+use std::sync::{Arc, Mutex};
+use tao::dpi::LogicalSize;
+use tao::event::{Event, WindowEvent};
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::window::{Icon as WindowIcon, WindowBuilder};
+use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::{Icon as TrayIconImage, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use watcher::{spawn_watcher, AppState};
+use wry::WebViewBuilder;
+
+enum UserEvent {
+    TrayIcon(TrayIconEvent),
+    Menu(MenuEvent),
+    Ipc(String),
+    StateUpdated,
 }
 
-impl Config {
-    fn from_env() -> Self {
-        let window_keyword =
-            env::var("WINDOW_KEYWORD").unwrap_or_else(|_| "Antigravity".to_string());
-        let button_keyword =
-            env::var("BUTTON_KEYWORD").unwrap_or_else(|_| "Confirm".to_string());
-        let poll_ms: u64 = env::var("POLL_MS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(500);
-        let cooldown_ms: u64 = env::var("COOLDOWN_MS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(1500);
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum IpcMessage {
+    Ready,
+    ToggleRunning,
+    SetTheme { theme: String },
+    SaveConfig { config: AppConfig },
+    MinimizeToTray,
+    ClearLogs,
+    Quit,
+}
 
-        Self {
-            window_keyword,
-            button_keyword,
-            poll_interval: Duration::from_millis(poll_ms),
-            cooldown: Duration::from_millis(cooldown_ms),
+fn push_state_to_webview(webview: &wry::WebView, state: &Arc<Mutex<AppState>>) {
+    if let Ok(guard) = state.lock() {
+        if let Ok(json) = serde_json::to_string(&*guard) {
+            let script = format!("window.__onState && window.__onState({});", json);
+            let _ = webview.evaluate_script(&script);
         }
     }
 }
 
-fn main() -> uiautomation::Result<()> {
-    let config = Config::from_env();
-    let automation = UIAutomation::new()?;
-    let root = automation.get_root_element()?;
+fn main() -> wry::Result<()> {
+    let args: Vec<String> = std::env::args().collect();
+    let launched_minimized = args.iter().any(|a| a == "--minimized");
 
-    println!(
-        "Đang theo dõi cửa sổ chứa \"{}\" và nút \"{}\" (mỗi {}ms)...",
-        config.window_keyword,
-        config.button_keyword,
-        config.poll_interval.as_millis()
-    );
-    println!("Nhấn Ctrl+C để dừng.");
+    let cfg = AppConfig::load();
+    let start_hidden = launched_minimized || cfg.start_minimized;
+    let state = Arc::new(Mutex::new(AppState::new(cfg)));
 
-    loop {
-        let window_matcher = automation
-            .create_matcher()
-            .from(root.clone())
-            .depth(1)
-            .timeout(0)
-            .control_type(ControlType::Window)
-            .contains_name(&config.window_keyword);
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
 
-        if let Ok(window) = window_matcher.find_first() {
-            let button_matcher = automation
-                .create_matcher()
-                .from(window)
-                .timeout(0)
-                .control_type(ControlType::Button)
-                .contains_name(&config.button_keyword);
+    let proxy_tray = event_loop.create_proxy();
+    TrayIconEvent::set_event_handler(Some(move |event| {
+        let _ = proxy_tray.send_event(UserEvent::TrayIcon(event));
+    }));
 
-            if let Ok(button) = button_matcher.find_first() {
-                let is_enabled = button.is_enabled().unwrap_or(false);
-                let is_offscreen = button.is_offscreen().unwrap_or(false);
+    let proxy_menu = event_loop.create_proxy();
+    MenuEvent::set_event_handler(Some(move |event| {
+        let _ = proxy_menu.send_event(UserEvent::Menu(event));
+    }));
 
-                if is_enabled && !is_offscreen {
-                    let name = button.get_name().unwrap_or_default();
-                    println!("Phát hiện nút \"{}\", đang gửi phím Enter...", name);
+    let (rgba, width, height) = icon::generate_rgba_icon();
+    let window_icon = WindowIcon::from_rgba(rgba.clone(), width, height).ok();
+    let tray_icon_img = TrayIconImage::from_rgba(rgba, width, height)
+        .expect("Failed to create tray icon");
 
-                    let _ = button.set_focus();
-                    if let Err(err) = button.send_keys("{enter}", 10) {
-                        eprintln!("Lỗi khi gửi phím Enter: {}", err);
+    let window = WindowBuilder::new()
+        .with_title("AutoConfirm Antigravity")
+        .with_inner_size(LogicalSize::new(450.0, 640.0))
+        .with_min_inner_size(LogicalSize::new(400.0, 560.0))
+        .with_window_icon(window_icon)
+        .with_visible(!start_hidden)
+        .build(&event_loop)
+        .expect("Failed to create window");
+
+    let proxy_ipc = event_loop.create_proxy();
+    let webview = WebViewBuilder::new()
+        .with_html(include_str!("../ui/index.html"))
+        .with_ipc_handler(move |req| {
+            let _ = proxy_ipc.send_event(UserEvent::Ipc(req.body().to_string()));
+        })
+        .build(&window)?;
+
+    // System Tray Menu
+    let tray_menu = Menu::new();
+    let item_open = MenuItem::new("Mở AutoConfirm", true, None);
+    let item_toggle = MenuItem::new("Tạm dừng theo dõi", true, None);
+    let item_quit = MenuItem::new("Thoát hoàn toàn", true, None);
+
+    let _ = tray_menu.append(&item_open);
+    let _ = tray_menu.append(&item_toggle);
+    let _ = tray_menu.append(&PredefinedMenuItem::separator());
+    let _ = tray_menu.append(&item_quit);
+
+    let _tray_icon = TrayIconBuilder::new()
+        .with_menu(Box::new(tray_menu))
+        .with_tooltip("AutoConfirm Antigravity — Đang theo dõi")
+        .with_icon(tray_icon_img)
+        .build()
+        .expect("Failed to create system tray icon");
+
+    // Start background UIA watcher
+    let proxy_watcher = event_loop.create_proxy();
+    spawn_watcher(Arc::clone(&state), move || {
+        let _ = proxy_watcher.send_event(UserEvent::StateUpdated);
+    });
+
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+
+        match event {
+            Event::UserEvent(UserEvent::StateUpdated) => {
+                push_state_to_webview(&webview, &state);
+            }
+            Event::UserEvent(UserEvent::TrayIcon(tray_ev)) => {
+                let should_show = matches!(
+                    tray_ev,
+                    TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } | TrayIconEvent::DoubleClick {
+                        button: MouseButton::Left,
+                        ..
+                    }
+                );
+                if should_show {
+                    window.set_minimized(false);
+                    window.set_visible(true);
+                    window.set_focus();
+                    push_state_to_webview(&webview, &state);
+                }
+            }
+            Event::UserEvent(UserEvent::Menu(menu_ev)) => {
+                if menu_ev.id == item_open.id() {
+                    window.set_minimized(false);
+                    window.set_visible(true);
+                    window.set_focus();
+                    push_state_to_webview(&webview, &state);
+                } else if menu_ev.id == item_toggle.id() {
+                    let is_running = {
+                        let mut s = state.lock().unwrap();
+                        s.running = !s.running;
+                        let msg = if s.running {
+                            "Đã tiếp tục theo dõi từ System Tray"
+                        } else {
+                            "Đã tạm dừng từ System Tray"
+                        };
+                        s.push_log(msg);
+                        s.running
+                    };
+                    item_toggle.set_text(if is_running {
+                        "Tạm dừng theo dõi"
                     } else {
-                        thread::sleep(config.cooldown);
-                        continue;
+                        "Tiếp tục theo dõi"
+                    });
+                    push_state_to_webview(&webview, &state);
+                } else if menu_ev.id == item_quit.id() {
+                    *control_flow = ControlFlow::Exit;
+                }
+            }
+            Event::UserEvent(UserEvent::Ipc(raw)) => {
+                if let Ok(msg) = serde_json::from_str::<IpcMessage>(&raw) {
+                    match msg {
+                        IpcMessage::Ready => {
+                            push_state_to_webview(&webview, &state);
+                        }
+                        IpcMessage::ToggleRunning => {
+                            let is_running = {
+                                let mut s = state.lock().unwrap();
+                                s.running = !s.running;
+                                let log = if s.running {
+                                    "Đã bắt đầu theo dõi"
+                                } else {
+                                    "Đã tạm dừng theo dõi"
+                                };
+                                s.push_log(log);
+                                s.running
+                            };
+                            item_toggle.set_text(if is_running {
+                                "Tạm dừng theo dõi"
+                            } else {
+                                "Tiếp tục theo dõi"
+                            });
+                            push_state_to_webview(&webview, &state);
+                        }
+                        IpcMessage::SetTheme { theme } => {
+                            let mut s = state.lock().unwrap();
+                            s.config.theme = theme;
+                            s.config.save();
+                        }
+                        IpcMessage::SaveConfig { config: new_cfg } => {
+                            let mut s = state.lock().unwrap();
+                            new_cfg.save();
+                            s.config = new_cfg;
+                            s.push_log("Đã cập nhật cài đặt");
+                            drop(s);
+                            push_state_to_webview(&webview, &state);
+                        }
+                        IpcMessage::MinimizeToTray => {
+                            window.set_visible(false);
+                        }
+                        IpcMessage::ClearLogs => {
+                            let mut s = state.lock().unwrap();
+                            s.logs.clear();
+                            drop(s);
+                            push_state_to_webview(&webview, &state);
+                        }
+                        IpcMessage::Quit => {
+                            *control_flow = ControlFlow::Exit;
+                        }
                     }
                 }
             }
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                let close_to_tray = state.lock().unwrap().config.close_to_tray;
+                if close_to_tray {
+                    window.set_visible(false);
+                } else {
+                    *control_flow = ControlFlow::Exit;
+                }
+            }
+            _ => {}
         }
-
-        thread::sleep(config.poll_interval);
-    }
+    });
 }

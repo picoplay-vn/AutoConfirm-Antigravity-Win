@@ -1,42 +1,24 @@
 # AutoConfirm Antigravity (Windows)
 
-Tool nhỏ viết bằng Rust (sử dụng Windows UI Automation) để tự động phát hiện cửa sổ **Antigravity** đang chạy, khi xuất hiện nút **Confirm** sẽ tự động focus và nhấn phím **Enter**.
+Ứng dụng Windows viết bằng **Rust** (`tao` + `wry` WebView2 + `tray-icon` + Windows UI Automation) giúp tự động phát hiện cửa sổ **Antigravity** và nhấn phím **Enter** khi xuất hiện nút **Confirm**.
+
+## Tính năng nổi bật
+
+- **Giao diện hiện đại, sạch sẽ (Clean Monochrome):** Hỗ trợ chuyển đổi trực tiếp giữa **Light Mode (trắng)** và **Dark Mode (đen)**, lưu cấu hình tự động.
+- **Chạy nền System Tray:** Đóng cửa sổ sẽ tự thu gọn xuống khay hệ thống; click biểu tượng tray để mở lại, click chuột phải để Tạm dừng / Tiếp tục hoặc Thoát hoàn toàn.
+- **Theo dõi trực tiếp:** Hiển thị trạng thái phát hiện cửa sổ Antigravity, bộ đếm số lần tự động xác nhận và nhật ký hoạt động theo thời gian thực.
+- **Tùy chỉnh linh hoạt:** Chỉnh từ khóa cửa sổ, từ khóa nút, chu kỳ quét (ms), thời gian nghỉ chống lặp (ms), khởi động ẩn dưới Tray và tự động chạy cùng Windows.
+- **Cài đặt như app Windows chuẩn:** Đi kèm bộ cài Inno Setup (`AntigravityAutoConfirm-Setup-0.2.0.exe`) có Start Menu, Desktop shortcut và Uninstaller.
 
 ## Tải file `.exe` đã build sẵn
 
-Mỗi lần push code lên `main` hoặc chạy thủ công workflow **Build Windows EXE & Installer** trong tab **Actions**, GitHub Actions sẽ tự động build 2 file:
+Mở tab **Actions** → chọn lần chạy mới nhất của **Build Windows EXE & Installer** → tải ở mục **Artifacts**:
+- `antigravity-auto-confirm-installer` — bộ cài đặt `AntigravityAutoConfirm-Setup-0.2.0.exe`.
+- `antigravity-auto-confirm-portable` — bản chạy trực tiếp `antigravity-auto-confirm.exe`.
 
-1. `antigravity-auto-confirm.exe` — bản portable chạy trực tiếp.
-2. `AntigravityAutoConfirm-Setup-0.1.0.exe` — bộ cài Windows (tạo shortcut Start Menu, Desktop, tùy chọn chạy cùng Windows và Uninstaller).
-
-## Tự build trên máy
-
-### 1. Build file chạy trực tiếp (`.exe`)
+## Tự build từ mã nguồn
 
 ```powershell
 cargo build --release
-.\target\release\antigravity-auto-confirm.exe
-```
-
-### 2. Build bộ cài Windows (`Setup.exe`)
-
-Cài [Inno Setup 6](https://jrsoftware.org/isinfo.php), sau đó chạy:
-
-```powershell
 iscc installer.iss
-```
-
-File cài đặt sẽ được tạo tại `dist\AntigravityAutoConfirm-Setup-0.1.0.exe`.
-
-## Tùy chỉnh qua biến môi trường (tùy chọn)
-
-- `WINDOW_KEYWORD` (mặc định: `Antigravity`) — chuỗi cần khớp trong tiêu đề cửa sổ.
-- `BUTTON_KEYWORD` (mặc định: `Confirm`) — chuỗi cần khớp trong tên nút.
-- `POLL_MS` (mặc định: `500`) — chu kỳ quét (ms).
-- `COOLDOWN_MS` (mặc định: `1500`) — thời gian nghỉ sau mỗi lần ấn Enter để tránh bấm lặp (ms).
-
-Ví dụ:
-
-```powershell
-$env:POLL_MS="300"; $env:BUTTON_KEYWORD="Confirm"; .\antigravity-auto-confirm.exe
 ```
