@@ -14,6 +14,8 @@ pub struct AppConfig {
     pub window_keyword: String,
     pub button_keyword: String,
     pub poll_ms: u64,
+    #[serde(default)]
+    pub delay_before_enter_ms: u64,
     pub cooldown_ms: u64,
     pub close_to_tray: bool,
     pub start_minimized: bool,
@@ -25,8 +27,9 @@ impl Default for AppConfig {
         Self {
             theme: "light".to_string(),
             window_keyword: "Antigravity".to_string(),
-            button_keyword: "Confirm".to_string(),
+            button_keyword: "Submit, Confirm".to_string(),
             poll_ms: 500,
+            delay_before_enter_ms: 0,
             cooldown_ms: 1500,
             close_to_tray: true,
             start_minimized: false,

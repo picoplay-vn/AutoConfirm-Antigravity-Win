@@ -86,13 +86,21 @@ where
         };
 
         loop {
-            let (running, window_keyword, button_keyword, poll_ms, cooldown_ms) = {
+            let (running, window_keyword, button_keywords, poll_ms, delay_before_ms, cooldown_ms) = {
                 let s = state.lock().unwrap();
+                let keywords: Vec<String> = s
+                    .config
+                    .button_keyword
+                    .split(',')
+                    .map(|k| k.trim().to_string())
+                    .filter(|k| !k.is_empty())
+                    .collect();
                 (
                     s.running,
                     s.config.window_keyword.clone(),
-                    s.config.button_keyword.clone(),
+                    keywords,
                     s.config.poll_ms.max(150),
+                    s.config.delay_before_enter_ms,
                     s.config.cooldown_ms.max(300),
                 )
             };
@@ -121,37 +129,54 @@ where
                         }
                     }
 
-                    let button_matcher = automation
-                        .create_matcher()
-                        .from(window)
-                        .timeout(0)
-                        .control_type(ControlType::Button)
-                        .contains_name(&button_keyword);
+                    let mut matched_button = None;
+                    for kw in &button_keywords {
+                        let button_matcher = automation
+                            .create_matcher()
+                            .from(window.clone())
+                            .timeout(0)
+                            .control_type(ControlType::Button)
+                            .contains_name(kw);
 
-                    if let Ok(button) = button_matcher.find_first() {
-                        let is_enabled = button.is_enabled().unwrap_or(false);
-                        let is_offscreen = button.is_offscreen().unwrap_or(false);
+                        if let Ok(button) = button_matcher.find_first() {
+                            let is_enabled = button.is_enabled().unwrap_or(false);
+                            let is_offscreen = button.is_offscreen().unwrap_or(false);
+                            if is_enabled && !is_offscreen {
+                                matched_button = Some((button, kw.clone()));
+                                break;
+                            }
+                        }
+                    }
 
-                        if is_enabled && !is_offscreen {
-                            let btn_name = button.get_name().unwrap_or_else(|_| button_keyword.clone());
-                            let _ = button.set_focus();
-                            match button.send_keys("{enter}", 10) {
-                                Ok(_) => {
-                                    let now = now_time();
-                                    let mut s = state.lock().unwrap();
-                                    s.confirm_count += 1;
-                                    s.last_confirmed = Some(now);
-                                    s.push_log(format!("Đã nhấn Enter xác nhận nút \"{}\"", btn_name));
-                                    drop(s);
-                                    notify();
-                                    thread::sleep(Duration::from_millis(cooldown_ms));
-                                    continue;
-                                }
-                                Err(err) => {
-                                    let mut s = state.lock().unwrap();
-                                    s.push_log(format!("Lỗi gửi phím Enter: {}", err));
-                                    changed = true;
-                                }
+                    if let Some((button, fallback_kw)) = matched_button {
+                        if delay_before_ms > 0 {
+                            thread::sleep(Duration::from_millis(delay_before_ms));
+                            if !state.lock().unwrap().running {
+                                continue;
+                            }
+                        }
+
+                        let btn_name = button.get_name().unwrap_or(fallback_kw);
+                        let _ = button.set_focus();
+                        match button.send_keys("{enter}", 10) {
+                            Ok(_) => {
+                                let now = now_time();
+                                let mut s = state.lock().unwrap();
+                                s.confirm_count += 1;
+                                s.last_confirmed = Some(now);
+                                s.push_log(format!(
+                                    "Đã nhấn Enter xác nhận nút \"{}\" (chờ {}ms)",
+                                    btn_name, cooldown_ms
+                                ));
+                                drop(s);
+                                notify();
+                                thread::sleep(Duration::from_millis(cooldown_ms));
+                                continue;
+                            }
+                            Err(err) => {
+                                let mut s = state.lock().unwrap();
+                                s.push_log(format!("Lỗi gửi phím Enter: {}", err));
+                                changed = true;
                             }
                         }
                     }

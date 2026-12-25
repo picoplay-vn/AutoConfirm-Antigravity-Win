@@ -598,7 +598,7 @@
           <div class="brand-title">AutoConfirm</div>
           <div class="brand-sub">
             <span>Antigravity Helper</span>
-            <span class="version-pill">v0.2.0</span>
+            <span class="version-pill">v0.2.1</span>
           </div>
         </div>
       </div>
@@ -699,8 +699,8 @@
               <input id="windowKeyword" type="text" required />
             </div>
             <div class="field">
-              <label for="buttonKeyword">Từ khóa nút</label>
-              <input id="buttonKeyword" type="text" required />
+              <label for="buttonKeyword">Từ khóa nút (dấu phẩy)</label>
+              <input id="buttonKeyword" type="text" placeholder="Submit, Confirm" required />
             </div>
           </div>
 
@@ -710,9 +710,14 @@
               <input id="pollMs" type="number" min="150" max="5000" step="50" required />
             </div>
             <div class="field">
-              <label for="cooldownMs">Nghỉ chống lặp (ms)</label>
-              <input id="cooldownMs" type="number" min="300" max="10000" step="100" required />
+              <label for="delayBeforeEnterMs">Chờ trước khi Enter (ms)</label>
+              <input id="delayBeforeEnterMs" type="number" min="0" max="10000" step="100" required />
             </div>
+          </div>
+
+          <div class="field">
+            <label for="cooldownMs">Thời gian chờ sau khi bấm Enter (ms)</label>
+            <input id="cooldownMs" type="number" min="300" max="60000" step="100" required />
           </div>
 
           <div class="divider"></div>
@@ -764,9 +769,34 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
+    let previewState = null;
+
     const send = (payload) => {
       if (window.ipc && window.ipc.postMessage) {
         window.ipc.postMessage(JSON.stringify(payload));
+      } else if (previewState) {
+        if (payload.type === 'toggle_running') {
+          previewState.running = !previewState.running;
+          previewState.logs.unshift({
+            time: new Date().toTimeString().slice(0, 8),
+            message: previewState.running ? 'Đã bắt đầu theo dõi (Preview)' : 'Đã tạm dừng theo dõi (Preview)'
+          });
+          window.__onState(previewState);
+        } else if (payload.type === 'set_theme') {
+          previewState.config.theme = payload.theme;
+        } else if (payload.type === 'save_config') {
+          previewState.config = payload.config;
+          previewState.logs.unshift({
+            time: new Date().toTimeString().slice(0, 8),
+            message: 'Đã cập nhật cài đặt (Preview)'
+          });
+          window.__onState(previewState);
+        } else if (payload.type === 'clear_logs') {
+          previewState.logs = [];
+          window.__onState(previewState);
+        } else if (payload.type === 'minimize_to_tray') {
+          showToast('Trong app thật sẽ thu gọn xuống System Tray');
+        }
       }
     };
 
@@ -835,8 +865,9 @@
         config: {
           theme: currentTheme,
           window_keyword: document.getElementById('windowKeyword').value.trim() || 'Antigravity',
-          button_keyword: document.getElementById('buttonKeyword').value.trim() || 'Confirm',
+          button_keyword: document.getElementById('buttonKeyword').value.trim() || 'Submit, Confirm',
           poll_ms: Math.max(150, parseInt(document.getElementById('pollMs').value, 10) || 500),
+          delay_before_enter_ms: Math.max(0, parseInt(document.getElementById('delayBeforeEnterMs').value, 10) || 0),
           cooldown_ms: Math.max(300, parseInt(document.getElementById('cooldownMs').value, 10) || 1500),
           close_to_tray: document.getElementById('closeToTray').checked,
           start_minimized: document.getElementById('startMinimized').checked,
@@ -908,6 +939,7 @@
         document.getElementById('windowKeyword').value = state.config.window_keyword;
         document.getElementById('buttonKeyword').value = state.config.button_keyword;
         document.getElementById('pollMs').value = state.config.poll_ms;
+        document.getElementById('delayBeforeEnterMs').value = state.config.delay_before_enter_ms || 0;
         document.getElementById('cooldownMs').value = state.config.cooldown_ms;
         document.getElementById('closeToTray').checked = state.config.close_to_tray;
         document.getElementById('startMinimized').checked = state.config.start_minimized;
@@ -917,7 +949,33 @@
     };
 
     window.addEventListener('DOMContentLoaded', () => {
-      send({ type: 'ready' });
+      if (window.ipc && window.ipc.postMessage) {
+        send({ type: 'ready' });
+      } else {
+        previewState = {
+          running: true,
+          window_detected: true,
+          confirm_count: 12,
+          last_confirmed: '09:24:10',
+          logs: [
+            { time: '09:24:10', message: 'Đã nhấn Enter xác nhận nút "Submit" (chờ 1500ms)' },
+            { time: '09:21:42', message: 'Đã nhấn Enter xác nhận nút "Confirm" (chờ 1500ms)' },
+            { time: '09:18:05', message: 'Đã khởi động và bắt đầu theo dõi Antigravity' }
+          ],
+          config: {
+            theme: 'light',
+            window_keyword: 'Antigravity',
+            button_keyword: 'Submit, Confirm',
+            poll_ms: 500,
+            delay_before_enter_ms: 0,
+            cooldown_ms: 1500,
+            close_to_tray: true,
+            start_minimized: false,
+            auto_start: false
+          }
+        };
+        window.__onState(previewState);
+      }
     });
   </script>
 </body>
