@@ -283,11 +283,15 @@ fn main() -> wry::Result<()> {
                                 let mut s = state.lock().unwrap();
                                 if s.updating {
                                     None
-                                } else if let Some(ref info) = s.update_available {
-                                    s.updating = true;
-                                    Some(info.download_url.clone())
                                 } else {
-                                    None
+                                    let url = s
+                                        .update_available
+                                        .as_ref()
+                                        .map(|info| info.download_url.clone());
+                                    if url.is_some() {
+                                        s.updating = true;
+                                    }
+                                    url
                                 }
                             };
                             if let Some(url) = url_opt {

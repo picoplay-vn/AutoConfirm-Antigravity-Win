@@ -165,7 +165,7 @@ where
             let target_windows: Vec<_> = top_windows
                 .into_iter()
                 .filter(|w| {
-                    let pid = w.get_process_id().unwrap_or(0);
+                    let pid = w.get_process_id().unwrap_or(0) as u32;
                     if pid == self_pid {
                         return false;
                     }
