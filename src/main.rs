@@ -2,14 +2,17 @@
 
 mod config;
 mod icon;
+mod updater;
 mod watcher;
 
 use config::AppConfig;
 use serde::Deserialize;
 use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::window::{Icon as WindowIcon, WindowBuilder};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon as TrayIconImage, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -21,6 +24,8 @@ enum UserEvent {
     Menu(MenuEvent),
     Ipc(String),
     StateUpdated,
+    Toast(String),
+    QuitForUpdate,
 }
 
 #[derive(Debug, Deserialize)]
@@ -32,6 +37,8 @@ enum IpcMessage {
     SaveConfig { config: AppConfig },
     MinimizeToTray,
     ClearLogs,
+    CheckUpdate,
+    InstallUpdate,
     Quit,
 }
 
@@ -42,6 +49,45 @@ fn push_state_to_webview(webview: &wry::WebView, state: &Arc<Mutex<AppState>>) {
             let _ = webview.evaluate_script(&script);
         }
     }
+}
+
+fn push_toast(webview: &wry::WebView, message: &str) {
+    if let Ok(json) = serde_json::to_string(message) {
+        let script = format!("window.__onToast && window.__onToast({});", json);
+        let _ = webview.evaluate_script(&script);
+    }
+}
+
+fn spawn_update_check(
+    state: Arc<Mutex<AppState>>,
+    proxy: EventLoopProxy<UserEvent>,
+    notify_when_latest: bool,
+) {
+    thread::spawn(move || {
+        match updater::check_for_update() {
+            Ok(Some(info)) => {
+                let ver = info.latest_version.clone();
+                if let Ok(mut s) = state.lock() {
+                    s.update_available = Some(info);
+                    s.push_log(format!("Phát hiện phiên bản mới v{} trên GitHub", ver));
+                }
+                let _ = proxy.send_event(UserEvent::StateUpdated);
+                if notify_when_latest {
+                    let _ = proxy.send_event(UserEvent::Toast(format!("Có bản mới v{}", ver)));
+                }
+            }
+            Ok(None) => {
+                if notify_when_latest {
+                    let _ = proxy.send_event(UserEvent::Toast("Bạn đang dùng bản mới nhất".to_string()));
+                }
+            }
+            Err(err) => {
+                if notify_when_latest {
+                    let _ = proxy.send_event(UserEvent::Toast(err));
+                }
+            }
+        }
+    });
 }
 
 fn main() -> wry::Result<()> {
@@ -71,8 +117,8 @@ fn main() -> wry::Result<()> {
 
     let window = WindowBuilder::new()
         .with_title("AutoConfirm Antigravity")
-        .with_inner_size(LogicalSize::new(450.0, 640.0))
-        .with_min_inner_size(LogicalSize::new(400.0, 560.0))
+        .with_inner_size(LogicalSize::new(390.0, 350.0))
+        .with_min_inner_size(LogicalSize::new(360.0, 330.0))
         .with_window_icon(window_icon)
         .with_visible(!start_hidden)
         .build(&event_loop)
@@ -110,12 +156,30 @@ fn main() -> wry::Result<()> {
         let _ = proxy_watcher.send_event(UserEvent::StateUpdated);
     });
 
+    // Auto check for GitHub updates on startup (after a short delay)
+    {
+        let st = Arc::clone(&state);
+        let px = event_loop.create_proxy();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(1500));
+            spawn_update_check(st, px, false);
+        });
+    }
+
+    let proxy_main = event_loop.create_proxy();
+
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
 
         match event {
             Event::UserEvent(UserEvent::StateUpdated) => {
                 push_state_to_webview(&webview, &state);
+            }
+            Event::UserEvent(UserEvent::Toast(msg)) => {
+                push_toast(&webview, &msg);
+            }
+            Event::UserEvent(UserEvent::QuitForUpdate) => {
+                *control_flow = ControlFlow::Exit;
             }
             Event::UserEvent(UserEvent::TrayIcon(tray_ev)) => {
                 let should_show = matches!(
@@ -210,6 +274,42 @@ fn main() -> wry::Result<()> {
                             s.logs.clear();
                             drop(s);
                             push_state_to_webview(&webview, &state);
+                        }
+                        IpcMessage::CheckUpdate => {
+                            spawn_update_check(Arc::clone(&state), proxy_main.clone(), true);
+                        }
+                        IpcMessage::InstallUpdate => {
+                            let url_opt = {
+                                let mut s = state.lock().unwrap();
+                                if s.updating {
+                                    None
+                                } else if let Some(ref info) = s.update_available {
+                                    s.updating = true;
+                                    Some(info.download_url.clone())
+                                } else {
+                                    None
+                                }
+                            };
+                            if let Some(url) = url_opt {
+                                push_state_to_webview(&webview, &state);
+                                let st = Arc::clone(&state);
+                                let px = proxy_main.clone();
+                                thread::spawn(move || {
+                                    match updater::download_and_install(&url) {
+                                        Ok(_) => {
+                                            let _ = px.send_event(UserEvent::QuitForUpdate);
+                                        }
+                                        Err(err) => {
+                                            if let Ok(mut s) = st.lock() {
+                                                s.updating = false;
+                                                s.push_log(format!("Lỗi cập nhật: {}", err));
+                                            }
+                                            let _ = px.send_event(UserEvent::StateUpdated);
+                                            let _ = px.send_event(UserEvent::Toast(err));
+                                        }
+                                    }
+                                });
+                            }
                         }
                         IpcMessage::Quit => {
                             *control_flow = ControlFlow::Exit;

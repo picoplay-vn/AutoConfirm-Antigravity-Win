@@ -9,72 +9,69 @@
       --bg-app: #f7f7f8;
       --bg-surface: #ffffff;
       --bg-subtle: #f1f2f4;
-      --bg-hover: #eaecef;
+      --bg-hover: #e7e9ed;
+      --scrim: rgba(10, 10, 12, 0.36);
       --text-primary: #111113;
-      --text-secondary: #55575e;
-      --text-muted: #767880;
+      --text-secondary: #52545b;
+      --text-muted: #71737c;
       --border: #e4e5e9;
-      --border-strong: #d0d2d9;
+      --border-strong: #cfd1d8;
       --accent: #111113;
       --accent-hover: #27272a;
       --accent-fg: #ffffff;
       --status-ok: #15803d;
       --status-ok-bg: #dcfce7;
-      --status-warn: #b45309;
-      --status-warn-bg: #fef3c7;
       --status-idle: #52525b;
-      --status-idle-bg: #f4f4f5;
-      --danger: #b91c1c;
-      --focus-ring: rgba(17, 17, 19, 0.25);
+      --status-idle-bg: #ececef;
+      --update-bg: #eff6ff;
+      --update-border: #bfdbfe;
+      --update-text: #1d4ed8;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.14);
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
       --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
-      --transition-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
-      --transition-base: 180ms cubic-bezier(0.2, 0, 0, 1);
+      --transition: 140ms cubic-bezier(0.2, 0, 0, 1);
     }
 
     html[data-theme="dark"] {
       --bg-app: #0a0a0b;
       --bg-surface: #141416;
       --bg-subtle: #1c1c20;
-      --bg-hover: #25252a;
+      --bg-hover: #26262c;
+      --scrim: rgba(0, 0, 0, 0.62);
       --text-primary: #f4f4f5;
       --text-secondary: #a1a1aa;
       --text-muted: #82828c;
       --border: #26262b;
-      --border-strong: #34343c;
+      --border-strong: #36363e;
       --accent: #f4f4f5;
       --accent-hover: #d4d4d8;
       --accent-fg: #09090b;
       --status-ok: #4ade80;
       --status-ok-bg: rgba(34, 197, 94, 0.14);
-      --status-warn: #fbbf24;
-      --status-warn-bg: rgba(245, 158, 11, 0.14);
       --status-idle: #a1a1aa;
       --status-idle-bg: #27272a;
-      --danger: #f87171;
-      --focus-ring: rgba(244, 244, 245, 0.3);
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --update-bg: rgba(59, 130, 246, 0.14);
+      --update-border: rgba(96, 165, 250, 0.32);
+      --update-text: #93c5fd;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.55);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: var(--font-sans);
       background: var(--bg-app);
       color: var(--text-primary);
       font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.45;
       -webkit-font-smoothing: antialiased;
       user-select: none;
-      overflow-x: hidden;
+      overflow: hidden;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -87,11 +84,9 @@
     .app {
       display: flex;
       flex-direction: column;
-      min-height: 100vh;
+      height: 100vh;
       padding: 16px;
-      gap: 14px;
-      max-width: 520px;
-      margin: 0 auto;
+      gap: 12px;
     }
 
     /* Header */
@@ -99,19 +94,20 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
+      min-width: 0;
     }
 
     .brand-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
       background: var(--accent);
       color: var(--accent-fg);
       display: flex;
@@ -121,15 +117,9 @@
     }
 
     .brand-title {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 600;
       letter-spacing: -0.01em;
-      line-height: 1.2;
-    }
-
-    .brand-sub {
-      font-size: 12px;
-      color: var(--text-secondary);
       display: flex;
       align-items: center;
       gap: 6px;
@@ -138,6 +128,7 @@
     .version-pill {
       font-family: var(--font-mono);
       font-size: 11px;
+      font-weight: 500;
       color: var(--text-secondary);
       background: var(--bg-subtle);
       border: 1px solid var(--border);
@@ -148,12 +139,13 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .icon-btn {
-      width: 36px;
-      height: 36px;
+      position: relative;
+      width: 34px;
+      height: 34px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--bg-surface);
@@ -162,43 +154,87 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+      transition: background var(--transition), border-color var(--transition), opacity var(--transition);
     }
 
-    .icon-btn:hover {
-      background: var(--bg-hover);
-      border-color: var(--border-strong);
-    }
-
-    .icon-btn:active {
-      opacity: 0.78;
-    }
+    .icon-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .icon-btn:active { opacity: 0.78; }
 
     .icon-btn:focus-visible,
     .btn:focus-visible,
-    .tab-btn:focus-visible,
+    .link-btn:focus-visible,
     input:focus-visible,
     .switch input:focus-visible + .slider {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
-    /* Card */
+    .log-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--status-ok);
+      display: none;
+    }
+
+    /* Update Banner */
+    .update-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: var(--update-bg);
+      border: 1px solid var(--update-border);
+      color: var(--update-text);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .update-banner.show { display: flex; }
+
+    .update-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: none;
+      background: var(--update-text);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    html[data-theme="dark"] .update-btn {
+      color: #09090b;
+    }
+
+    .update-btn:disabled { opacity: 0.6; cursor: default; }
+
+    /* Main Card */
     .card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 16px;
       box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
-    /* Status Hero */
-    .status-top {
+    .status-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 8px;
     }
 
     .badge {
@@ -209,18 +245,10 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      white-space: nowrap;
     }
 
-    .badge-ok {
-      background: var(--status-ok-bg);
-      color: var(--status-ok);
-    }
-
-    .badge-idle {
-      background: var(--status-idle-bg);
-      color: var(--status-idle);
-    }
+    .badge-ok { background: var(--status-ok-bg); color: var(--status-ok); }
+    .badge-idle { background: var(--status-idle-bg); color: var(--status-idle); }
 
     .dot {
       width: 7px;
@@ -229,9 +257,7 @@
       background: currentColor;
     }
 
-    .badge-ok .dot {
-      animation: pulse 2s infinite;
-    }
+    .badge-ok .dot { animation: pulse 2s infinite; }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; }
@@ -241,16 +267,13 @@
     .target-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       font-size: 12px;
       color: var(--text-secondary);
       white-space: nowrap;
     }
 
-    .target-pill.detected {
-      color: var(--status-ok);
-      font-weight: 500;
-    }
+    .target-pill.detected { color: var(--status-ok); font-weight: 500; }
 
     .btn {
       width: 100%;
@@ -258,45 +281,26 @@
       border-radius: var(--radius-sm);
       border: 1px solid transparent;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       cursor: pointer;
-      transition: background var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+      transition: background var(--transition), border-color var(--transition), opacity var(--transition);
     }
 
-    .btn-primary {
-      background: var(--accent);
-      color: var(--accent-fg);
-    }
-
-    .btn-primary:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      background: var(--bg-subtle);
-      color: var(--text-primary);
-      border-color: var(--border);
-    }
-
-    .btn-secondary:hover {
-      background: var(--bg-hover);
-      border-color: var(--border-strong);
-    }
-
-    .btn:active {
-      opacity: 0.82;
-    }
+    .btn-primary { background: var(--accent); color: var(--accent-fg); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--bg-subtle); color: var(--text-primary); border-color: var(--border); }
+    .btn-secondary:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn:active { opacity: 0.82; }
 
     .stats-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-top: 12px;
     }
 
     .stat-box {
@@ -307,7 +311,7 @@
     }
 
     .stat-label {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-secondary);
       margin-bottom: 2px;
     }
@@ -319,64 +323,14 @@
       color: var(--text-primary);
     }
 
-    /* Tabs */
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 3px;
-      gap: 4px;
-    }
-
-    .tab-btn {
-      height: 34px;
-      border: none;
-      border-radius: 9px;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: background var(--transition-fast), color var(--transition-fast);
-    }
-
-    .tab-btn[aria-selected="true"] {
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      font-weight: 600;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .panel {
-      display: none;
-      flex: 1;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .panel.active {
-      display: flex;
-    }
-
-    /* Activity log */
-    .panel-header {
+    /* Footer */
+    .footer {
+      margin-top: auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
-    }
-
-    .panel-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
+      font-size: 12px;
+      color: var(--text-secondary);
     }
 
     .link-btn {
@@ -388,139 +342,144 @@
       cursor: pointer;
       padding: 4px 6px;
       border-radius: 6px;
+      transition: background var(--transition), color var(--transition);
     }
 
-    .link-btn:hover {
-      background: var(--bg-subtle);
-      color: var(--text-primary);
+    .link-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+
+    /* Modal / Drawer Sheet (Logs & Settings) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--scrim);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      z-index: 20;
+    }
+
+    .sheet-backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-height: calc(100vh - 24px);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sheet-title {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .sheet-body {
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
     .log-list {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 230px;
-      overflow-y: auto;
-      padding-right: 2px;
     }
 
     .log-item {
       display: flex;
       align-items: baseline;
-      gap: 10px;
-      padding: 8px 10px;
+      gap: 8px;
+      padding: 7px 10px;
       border-radius: var(--radius-sm);
       background: var(--bg-subtle);
       border: 1px solid var(--border);
-      font-size: 12.5px;
+      font-size: 12px;
     }
 
     .log-time {
       font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--text-muted);
       flex-shrink: 0;
     }
 
-    .log-msg {
-      color: var(--text-primary);
-      word-break: break-word;
-    }
+    .log-msg { color: var(--text-primary); word-break: break-word; }
 
     .empty-state {
       text-align: center;
-      padding: 28px 12px;
+      padding: 24px 8px;
       color: var(--text-secondary);
-      font-size: 13px;
+      font-size: 12.5px;
     }
 
-    /* Settings Form */
-    .form-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
+    /* Form */
     .field-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 8px;
     }
 
     .field {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
     }
 
     .field label {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
       color: var(--text-secondary);
     }
 
     .field input[type="text"],
     .field input[type="number"] {
-      height: 36px;
-      padding: 0 10px;
+      height: 34px;
+      padding: 0 9px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--bg-subtle);
       color: var(--text-primary);
       font-family: inherit;
-      font-size: 13px;
-      transition: border-color var(--transition-fast), background var(--transition-fast);
+      font-size: 12.5px;
     }
 
-    .field input:focus {
-      background: var(--bg-surface);
-      border-color: var(--accent);
-    }
+    .field input:focus { background: var(--bg-surface); border-color: var(--accent); }
 
-    .divider {
-      height: 1px;
-      background: var(--border);
-      margin: 4px 0;
-    }
+    .divider { height: 1px; background: var(--border); margin: 2px 0; }
 
     .toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 4px 0;
+      gap: 10px;
     }
 
-    .toggle-info {
-      display: flex;
-      flex-direction: column;
-    }
+    .toggle-title { font-size: 12.5px; font-weight: 500; }
 
-    .toggle-title {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-primary);
-    }
-
-    .toggle-desc {
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    /* Switch */
     .switch {
       position: relative;
       display: inline-block;
-      width: 40px;
-      height: 22px;
+      width: 38px;
+      height: 20px;
       flex-shrink: 0;
     }
 
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
+    .switch input { opacity: 0; width: 0; height: 0; }
 
     .slider {
       position: absolute;
@@ -528,61 +487,42 @@
       inset: 0;
       background: var(--border-strong);
       border-radius: 999px;
-      transition: background var(--transition-base);
+      transition: background var(--transition);
     }
 
     .slider::before {
       content: "";
       position: absolute;
-      height: 16px;
-      width: 16px;
+      height: 14px;
+      width: 14px;
       left: 3px;
       bottom: 3px;
       background: var(--bg-surface);
       border-radius: 50%;
-      transition: transform var(--transition-base);
+      transition: transform var(--transition);
     }
 
-    .switch input:checked + .slider {
-      background: var(--accent);
-    }
-
-    .switch input:checked + .slider::before {
-      transform: translateX(18px);
-      background: var(--accent-fg);
-    }
-
-    /* Footer hint */
-    .footer {
-      margin-top: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-secondary);
-      padding: 2px 2px 0;
-    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(18px); background: var(--accent-fg); }
 
     .toast {
       position: fixed;
-      bottom: 16px;
+      bottom: 14px;
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
+      transform: translateX(-50%) translateY(16px);
       background: var(--accent);
       color: var(--accent-fg);
-      padding: 8px 14px;
+      padding: 7px 13px;
       border-radius: 999px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       opacity: 0;
       pointer-events: none;
-      transition: opacity var(--transition-base), transform var(--transition-base);
+      z-index: 40;
+      transition: opacity var(--transition), transform var(--transition);
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
@@ -590,32 +530,46 @@
     <header class="header">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
         </div>
-        <div>
-          <div class="brand-title">AutoConfirm</div>
-          <div class="brand-sub">
-            <span>Antigravity Helper</span>
-            <span class="version-pill">v0.2.1</span>
-          </div>
+        <div class="brand-title">
+          <span>AutoConfirm</span>
+          <span id="versionPill" class="version-pill">v0.3.0</span>
         </div>
       </div>
 
       <div class="header-actions">
-        <button id="themeBtn" class="icon-btn" type="button" aria-label="Chuyển giao diện Sáng/Tối" title="Chuyển giao diện Sáng / Tối">
-          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+        <button id="openLogsBtn" class="icon-btn" type="button" aria-label="Xem nhật ký" title="Xem nhật ký">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span id="logDot" class="log-dot" aria-hidden="true"></span>
+        </button>
+
+        <button id="openSettingsBtn" class="icon-btn" type="button" aria-label="Cài đặt" title="Cài đặt">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <button id="themeBtn" class="icon-btn" type="button" aria-label="Chuyển giao diện Sáng/Tối" title="Sáng / Tối">
+          <svg id="iconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
           </svg>
-          <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg id="iconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
           </svg>
         </button>
 
-        <button id="trayBtn" class="icon-btn" type="button" aria-label="Thu gọn xuống khay hệ thống" title="Thu gọn xuống System Tray">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button id="trayBtn" class="icon-btn" type="button" aria-label="Ẩn xuống System Tray" title="Ẩn xuống Tray">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 5v10"></path>
             <path d="m8 11 4 4 4-4"></path>
             <path d="M5 19h14"></path>
@@ -624,35 +578,40 @@
       </div>
     </header>
 
-    <section class="card" aria-label="Trạng thái hoạt động">
-      <div class="status-top">
+    <div id="updateBanner" class="update-banner" role="status">
+      <span id="updateText">Có phiên bản mới</span>
+      <button id="installUpdateBtn" class="update-btn" type="button">Cập nhật ngay</button>
+    </div>
+
+    <main class="card">
+      <div class="status-row">
         <span id="statusBadge" class="badge badge-ok">
           <span class="dot" aria-hidden="true"></span>
           <span id="statusText">Đang theo dõi</span>
         </span>
         <span id="targetPill" class="target-pill">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="3" width="20" height="14" rx="2"></rect>
             <path d="M8 21h8M12 17v4"></path>
           </svg>
-          <span id="targetText">Đang tìm Antigravity...</span>
+          <span id="targetText">Đang chờ Antigravity</span>
         </span>
       </div>
 
-      <button id="toggleBtn" class="btn btn-primary" type="button">
-        <svg id="toggleIconPause" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button id="toggleBtn" class="btn btn-secondary" type="button">
+        <svg id="toggleIconPause" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="6" y="4" width="4" height="16" rx="1"></rect>
           <rect x="14" y="4" width="4" height="16" rx="1"></rect>
         </svg>
-        <svg id="toggleIconPlay" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+        <svg id="toggleIconPlay" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
           <polygon points="6 3 20 12 6 21 6 3"></polygon>
         </svg>
-        <span id="toggleLabel">Tạm dừng theo dõi</span>
+        <span id="toggleLabel">Tạm dừng</span>
       </button>
 
       <div class="stats-grid">
         <div class="stat-box">
-          <div class="stat-label">Đã tự động xác nhận</div>
+          <div class="stat-label">Đã xác nhận</div>
           <div id="confirmCount" class="stat-value">0</div>
         </div>
         <div class="stat-box">
@@ -660,116 +619,122 @@
           <div id="lastConfirmed" class="stat-value">--:--:--</div>
         </div>
       </div>
-    </section>
-
-    <div class="tabs" role="tablist" aria-label="Điều hướng chính">
-      <button class="tab-btn" role="tab" id="tabActivity" aria-selected="true" aria-controls="panelActivity" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
-        </svg>
-        <span>Nhật ký</span>
-      </button>
-      <button class="tab-btn" role="tab" id="tabSettings" aria-selected="false" aria-controls="panelSettings" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-        <span>Cài đặt</span>
-      </button>
-    </div>
-
-    <section id="panelActivity" class="panel active" role="tabpanel" aria-labelledby="tabActivity">
-      <div class="card">
-        <div class="panel-header">
-          <span class="panel-title">Hoạt động gần đây</span>
-          <button id="clearLogsBtn" class="link-btn" type="button">Xóa nhật ký</button>
-        </div>
-        <div id="logList" class="log-list">
-          <div class="empty-state">Chưa có sự kiện nào. Tool sẽ tự động bấm Enter khi phát hiện nút Confirm.</div>
-        </div>
-      </div>
-    </section>
-
-    <section id="panelSettings" class="panel" role="tabpanel" aria-labelledby="tabSettings">
-      <div class="card">
-        <form id="settingsForm" class="form-grid">
-          <div class="field-row">
-            <div class="field">
-              <label for="windowKeyword">Từ khóa cửa sổ</label>
-              <input id="windowKeyword" type="text" required />
-            </div>
-            <div class="field">
-              <label for="buttonKeyword">Từ khóa nút (dấu phẩy)</label>
-              <input id="buttonKeyword" type="text" placeholder="Submit, Confirm" required />
-            </div>
-          </div>
-
-          <div class="field-row">
-            <div class="field">
-              <label for="pollMs">Chu kỳ quét (ms)</label>
-              <input id="pollMs" type="number" min="150" max="5000" step="50" required />
-            </div>
-            <div class="field">
-              <label for="delayBeforeEnterMs">Chờ trước khi Enter (ms)</label>
-              <input id="delayBeforeEnterMs" type="number" min="0" max="10000" step="100" required />
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="cooldownMs">Thời gian chờ sau khi bấm Enter (ms)</label>
-            <input id="cooldownMs" type="number" min="300" max="60000" step="100" required />
-          </div>
-
-          <div class="divider"></div>
-
-          <div class="toggle-row">
-            <div class="toggle-info">
-              <span class="toggle-title">Đóng cửa sổ sẽ ẩn xuống Tray</span>
-              <span class="toggle-desc">Giữ app chạy nền ở góc dưới thanh tác vụ</span>
-            </div>
-            <label class="switch">
-              <input id="closeToTray" type="checkbox" />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="toggle-row">
-            <div class="toggle-info">
-              <span class="toggle-title">Khởi động ẩn dưới Tray</span>
-              <span class="toggle-desc">Không bật cửa sổ khi vừa mở máy</span>
-            </div>
-            <label class="switch">
-              <input id="startMinimized" type="checkbox" />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="toggle-row">
-            <div class="toggle-info">
-              <span class="toggle-title">Tự động chạy cùng Windows</span>
-              <span class="toggle-desc">Khởi chạy tự động khi đăng nhập Windows</span>
-            </div>
-            <label class="switch">
-              <input id="autoStart" type="checkbox" />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
-        </form>
-      </div>
-    </section>
+    </main>
 
     <footer class="footer">
-      <span>Chạy nền an toàn trên Windows UIA</span>
+      <button id="checkUpdateBtn" class="link-btn" type="button">Kiểm tra cập nhật</button>
       <button id="quitBtn" class="link-btn" type="button">Thoát hoàn toàn</button>
     </footer>
+  </div>
+
+  <!-- On-demand Log Sheet -->
+  <div id="logsSheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="logsTitle">
+    <div class="sheet">
+      <div class="sheet-header">
+        <span id="logsTitle" class="sheet-title">Nhật ký hoạt động</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button id="clearLogsBtn" class="link-btn" type="button">Xóa</button>
+          <button class="icon-btn" style="width:28px;height:28px;" data-close="logsSheet" type="button" aria-label="Đóng nhật ký">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <div id="logList" class="log-list">
+          <div class="empty-state">Chưa có sự kiện nào.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- On-demand Settings Sheet -->
+  <div id="settingsSheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet">
+      <div class="sheet-header">
+        <span id="settingsTitle" class="sheet-title">Cài đặt</span>
+        <button class="icon-btn" style="width:28px;height:28px;" data-close="settingsSheet" type="button" aria-label="Đóng cài đặt">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="settingsForm" class="sheet-body">
+        <div class="field-row">
+          <div class="field">
+            <label for="windowKeyword">Process / Cửa sổ</label>
+            <input id="windowKeyword" type="text" required />
+          </div>
+          <div class="field">
+            <label for="buttonKeyword">Từ khóa nút</label>
+            <input id="buttonKeyword" type="text" placeholder="Submit, Confirm" required />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="pollMs">Chu kỳ quét (ms)</label>
+            <input id="pollMs" type="number" min="150" max="5000" step="50" required />
+          </div>
+          <div class="field">
+            <label for="delayBeforeEnterMs">Chờ trước Enter (ms)</label>
+            <input id="delayBeforeEnterMs" type="number" min="0" max="10000" step="100" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cooldownMs">Thời gian chờ sau khi bấm Enter (ms)</label>
+          <input id="cooldownMs" type="number" min="300" max="60000" step="100" required />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="toggle-row">
+          <span class="toggle-title">Đóng cửa sổ sẽ ẩn xuống Tray</span>
+          <label class="switch">
+            <input id="closeToTray" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <span class="toggle-title">Khởi động ẩn dưới Tray</span>
+          <label class="switch">
+            <input id="startMinimized" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <span class="toggle-title">Tự động chạy cùng Windows</span>
+          <label class="switch">
+            <input id="autoStart" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="margin-top:4px;">Lưu cài đặt</button>
+      </form>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
+    let currentTheme = 'light';
+    let formInitialized = false;
     let previewState = null;
+
+    const showToast = (msg) => {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    };
 
     const send = (payload) => {
       if (window.ipc && window.ipc.postMessage) {
@@ -777,38 +742,19 @@
       } else if (previewState) {
         if (payload.type === 'toggle_running') {
           previewState.running = !previewState.running;
-          previewState.logs.unshift({
-            time: new Date().toTimeString().slice(0, 8),
-            message: previewState.running ? 'Đã bắt đầu theo dõi (Preview)' : 'Đã tạm dừng theo dõi (Preview)'
-          });
           window.__onState(previewState);
         } else if (payload.type === 'set_theme') {
           previewState.config.theme = payload.theme;
         } else if (payload.type === 'save_config') {
           previewState.config = payload.config;
-          previewState.logs.unshift({
-            time: new Date().toTimeString().slice(0, 8),
-            message: 'Đã cập nhật cài đặt (Preview)'
-          });
           window.__onState(previewState);
         } else if (payload.type === 'clear_logs') {
           previewState.logs = [];
           window.__onState(previewState);
-        } else if (payload.type === 'minimize_to_tray') {
-          showToast('Trong app thật sẽ thu gọn xuống System Tray');
+        } else if (payload.type === 'check_update') {
+          showToast('Đang ở bản mới nhất (Preview)');
         }
       }
-    };
-
-    let currentTheme = 'light';
-    let formInitialized = false;
-
-    const showToast = (msg) => {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
     };
 
     const applyTheme = (theme) => {
@@ -818,44 +764,54 @@
       document.getElementById('iconMoon').style.display = currentTheme === 'light' ? 'block' : 'none';
     };
 
-    // Tabs
-    const tabActivity = document.getElementById('tabActivity');
-    const tabSettings = document.getElementById('tabSettings');
-    const panelActivity = document.getElementById('panelActivity');
-    const panelSettings = document.getElementById('panelSettings');
+    // Sheet open/close
+    const openSheet = (id) => document.getElementById(id).classList.add('open');
+    const closeSheet = (id) => document.getElementById(id).classList.remove('open');
 
-    const switchTab = (tab) => {
-      const isActivity = tab === 'activity';
-      tabActivity.setAttribute('aria-selected', String(isActivity));
-      tabSettings.setAttribute('aria-selected', String(!isActivity));
-      panelActivity.classList.toggle('active', isActivity);
-      panelSettings.classList.toggle('active', !isActivity);
-    };
+    document.getElementById('openLogsBtn').addEventListener('click', () => {
+      document.getElementById('logDot').style.display = 'none';
+      openSheet('logsSheet');
+    });
+    document.getElementById('openSettingsBtn').addEventListener('click', () => openSheet('settingsSheet'));
 
-    tabActivity.addEventListener('click', () => switchTab('activity'));
-    tabSettings.addEventListener('click', () => switchTab('settings'));
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeSheet(btn.getAttribute('data-close')));
+    });
 
-    // Controls
+    document.querySelectorAll('.sheet-backdrop').forEach((bg) => {
+      bg.addEventListener('click', (e) => {
+        if (e.target === bg) bg.classList.remove('open');
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSheet('logsSheet');
+        closeSheet('settingsSheet');
+      }
+    });
+
+    // Actions
     document.getElementById('themeBtn').addEventListener('click', () => {
       const next = currentTheme === 'dark' ? 'light' : 'dark';
       applyTheme(next);
       send({ type: 'set_theme', theme: next });
     });
 
-    document.getElementById('trayBtn').addEventListener('click', () => {
-      send({ type: 'minimize_to_tray' });
+    document.getElementById('trayBtn').addEventListener('click', () => send({ type: 'minimize_to_tray' }));
+    document.getElementById('toggleBtn').addEventListener('click', () => send({ type: 'toggle_running' }));
+    document.getElementById('clearLogsBtn').addEventListener('click', () => send({ type: 'clear_logs' }));
+    document.getElementById('quitBtn').addEventListener('click', () => send({ type: 'quit' }));
+    document.getElementById('checkUpdateBtn').addEventListener('click', () => {
+      showToast('Đang kiểm tra cập nhật...');
+      send({ type: 'check_update' });
     });
 
-    document.getElementById('toggleBtn').addEventListener('click', () => {
-      send({ type: 'toggle_running' });
-    });
-
-    document.getElementById('clearLogsBtn').addEventListener('click', () => {
-      send({ type: 'clear_logs' });
-    });
-
-    document.getElementById('quitBtn').addEventListener('click', () => {
-      send({ type: 'quit' });
+    document.getElementById('installUpdateBtn').addEventListener('click', () => {
+      const btn = document.getElementById('installUpdateBtn');
+      btn.disabled = true;
+      btn.textContent = 'Đang tải...';
+      send({ type: 'install_update' });
     });
 
     document.getElementById('settingsForm').addEventListener('submit', (e) => {
@@ -874,12 +830,17 @@
           auto_start: document.getElementById('autoStart').checked,
         }
       });
+      closeSheet('settingsSheet');
       showToast('Đã lưu cài đặt');
     });
 
-    // State update from Rust
+    window.__onToast = (msg) => showToast(msg);
+
     window.__onState = (state) => {
       applyTheme(state.config.theme);
+      if (state.version) {
+        document.getElementById('versionPill').textContent = 'v' + state.version;
+      }
 
       const badge = document.getElementById('statusBadge');
       const statusText = document.getElementById('statusText');
@@ -892,7 +853,7 @@
         badge.className = 'badge badge-ok';
         statusText.textContent = 'Đang theo dõi';
         toggleBtn.className = 'btn btn-secondary';
-        toggleLabel.textContent = 'Tạm dừng theo dõi';
+        toggleLabel.textContent = 'Tạm dừng';
         iconPause.style.display = 'block';
         iconPlay.style.display = 'none';
       } else {
@@ -907,17 +868,32 @@
       const targetPill = document.getElementById('targetPill');
       const targetText = document.getElementById('targetText');
       targetPill.classList.toggle('detected', state.window_detected);
-      targetText.textContent = state.window_detected
-        ? 'Đã phát hiện Antigravity'
-        : 'Đang chờ Antigravity';
+      targetText.textContent = state.window_detected ? 'Đã phát hiện Antigravity' : 'Đang chờ Antigravity';
 
       document.getElementById('confirmCount').textContent = String(state.confirm_count);
       document.getElementById('lastConfirmed').textContent = state.last_confirmed || '--:--:--';
 
+      // Update banner
+      const banner = document.getElementById('updateBanner');
+      const installBtn = document.getElementById('installUpdateBtn');
+      if (state.update_available) {
+        document.getElementById('updateText').textContent = 'Có bản mới v' + state.update_available.latest_version;
+        banner.classList.add('show');
+        installBtn.disabled = state.updating;
+        installBtn.textContent = state.updating ? 'Đang tải...' : 'Cập nhật ngay';
+      } else {
+        banner.classList.remove('show');
+      }
+
       // Logs
       const logList = document.getElementById('logList');
+      const logsOpen = document.getElementById('logsSheet').classList.contains('open');
+      if (!logsOpen && state.confirm_count > 0) {
+        document.getElementById('logDot').style.display = 'block';
+      }
+
       if (!state.logs || state.logs.length === 0) {
-        logList.innerHTML = '<div class="empty-state">Chưa có sự kiện nào. Tool sẽ tự động bấm Enter khi phát hiện nút Confirm.</div>';
+        logList.innerHTML = '<div class="empty-state">Chưa có sự kiện nào.</div>';
       } else {
         logList.innerHTML = '';
         for (const item of state.logs) {
@@ -953,17 +929,18 @@
         send({ type: 'ready' });
       } else {
         previewState = {
+          version: '0.3.0',
           running: true,
           window_detected: true,
-          confirm_count: 12,
-          last_confirmed: '09:24:10',
+          confirm_count: 5,
+          last_confirmed: '09:38:10',
+          update_available: null,
+          updating: false,
           logs: [
-            { time: '09:24:10', message: 'Đã nhấn Enter xác nhận nút "Submit" (chờ 1500ms)' },
-            { time: '09:21:42', message: 'Đã nhấn Enter xác nhận nút "Confirm" (chờ 1500ms)' },
-            { time: '09:18:05', message: 'Đã khởi động và bắt đầu theo dõi Antigravity' }
+            { time: '09:38:10', message: 'Đã tự động xác nhận nút "Submit" (chờ 1500ms)' }
           ],
           config: {
-            theme: 'light',
+            theme: 'dark',
             window_keyword: 'Antigravity',
             button_keyword: 'Submit, Confirm',
             poll_ms: 500,
