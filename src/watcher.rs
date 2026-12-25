@@ -9,7 +9,9 @@ use std::time::Duration;
 use sysinfo::{ProcessRefreshKind, RefreshKind, System};
 use uiautomation::controls::ControlType;
 use uiautomation::patterns::UIInvokePattern;
-use uiautomation::UIAutomation;
+use uiautomation::types::{TreeScope, UIProperty};
+use uiautomation::variants::Variant;
+use uiautomation::{UIAutomation, UIElement};
 
 const MAX_LOGS: usize = 50;
 
@@ -82,16 +84,42 @@ fn find_matching_pids(sys: &mut System, keyword_lower: &str, self_pid: u32) -> H
                 return None;
             }
             let name = proc_info.name().to_string_lossy().to_lowercase();
-            // Strip .exe suffix when comparing so "antigravity" matches "Antigravity.exe"
-            // while excluding "antigravity-auto-confirm.exe".
             let stem = name.strip_suffix(".exe").unwrap_or(&name);
-            if stem == keyword_lower || (name.contains(keyword_lower) && !name.contains("auto-confirm")) {
+            if stem == keyword_lower
+                || (!keyword_lower.is_empty()
+                    && name.contains(keyword_lower)
+                    && !name.contains("auto-confirm"))
+            {
                 Some(pid_u32)
             } else {
                 None
             }
         })
         .collect()
+}
+
+fn extract_button_label(button: &UIElement, true_cond: &uiautomation::core::UICondition) -> String {
+    let direct = button.get_name().unwrap_or_default();
+    if !direct.trim().is_empty() {
+        return direct.trim().to_string();
+    }
+    if let Ok(children) = button.find_all(TreeScope::Descendants, true_cond) {
+        for child in children {
+            let name = child.get_name().unwrap_or_default();
+            if !name.trim().is_empty() {
+                return name.trim().to_string();
+            }
+        }
+    }
+    String::new()
+}
+
+fn has_visible_bounds(el: &UIElement) -> bool {
+    if let Ok(rect) = el.get_bounding_rectangle() {
+        rect.get_width() > 0 && rect.get_height() > 0
+    } else {
+        !el.is_offscreen().unwrap_or(true)
+    }
 }
 
 pub fn spawn_watcher<F>(state: Arc<Mutex<AppState>>, notify: F)
@@ -115,6 +143,47 @@ where
             Err(err) => {
                 if let Ok(mut s) = state.lock() {
                     s.push_log(format!("Không thể truy cập desktop root: {}", err));
+                }
+                notify();
+                return;
+            }
+        };
+
+        let window_cond = match automation.create_property_condition(
+            UIProperty::ControlType,
+            Variant::from(ControlType::Window as i32),
+            None,
+        ) {
+            Ok(c) => c,
+            Err(err) => {
+                if let Ok(mut s) = state.lock() {
+                    s.push_log(format!("Lỗi tạo UIA window condition: {}", err));
+                }
+                notify();
+                return;
+            }
+        };
+
+        let button_cond = match automation.create_property_condition(
+            UIProperty::ControlType,
+            Variant::from(ControlType::Button as i32),
+            None,
+        ) {
+            Ok(c) => c,
+            Err(err) => {
+                if let Ok(mut s) = state.lock() {
+                    s.push_log(format!("Lỗi tạo UIA button condition: {}", err));
+                }
+                notify();
+                return;
+            }
+        };
+
+        let true_cond = match automation.create_true_condition() {
+            Ok(c) => c,
+            Err(err) => {
+                if let Ok(mut s) = state.lock() {
+                    s.push_log(format!("Lỗi tạo UIA true condition: {}", err));
                 }
                 notify();
                 return;
@@ -153,16 +222,11 @@ where
 
             let matching_pids = find_matching_pids(&mut sys, &window_keyword, self_pid);
 
-            let top_windows = automation
-                .create_matcher()
-                .from(root.clone())
-                .depth(1)
-                .timeout(0)
-                .control_type(ControlType::Window)
-                .find_all()
+            let top_windows = root
+                .find_all(TreeScope::Children, &window_cond)
                 .unwrap_or_default();
 
-            let target_windows: Vec<_> = top_windows
+            let target_windows: Vec<UIElement> = top_windows
                 .into_iter()
                 .filter(|w| {
                     let pid = w.get_process_id().unwrap_or(0) as u32;
@@ -194,36 +258,36 @@ where
             }
 
             let mut changed = false;
+            let mut just_detected = false;
             {
                 let mut s = state.lock().unwrap();
                 if !s.window_detected {
                     s.window_detected = true;
                     changed = true;
+                    just_detected = true;
                 }
             }
 
             let mut confirmed = false;
+            let mut total_buttons = 0usize;
 
             'win_loop: for window in target_windows {
-                // Electron/Chromium accessibility trees are often 15-30+ levels deep.
-                let buttons = automation
-                    .create_matcher()
-                    .from(window)
-                    .depth(64)
-                    .timeout(0)
-                    .control_type(ControlType::Button)
-                    .find_all()
+                // Native COM TreeScope::Descendants scan: fast and unlimited depth for Electron apps.
+                let buttons = window
+                    .find_all(TreeScope::Descendants, &button_cond)
                     .unwrap_or_default();
+                total_buttons += buttons.len();
 
                 for button in buttons {
-                    let is_enabled = button.is_enabled().unwrap_or(false);
-                    let is_offscreen = button.is_offscreen().unwrap_or(false);
-                    if !is_enabled || is_offscreen {
+                    if !button.is_enabled().unwrap_or(false) {
+                        continue;
+                    }
+                    if !has_visible_bounds(&button) {
                         continue;
                     }
 
-                    let btn_name = button.get_name().unwrap_or_default();
-                    let btn_lower = btn_name.trim().to_lowercase();
+                    let btn_name = extract_button_label(&button, &true_cond);
+                    let btn_lower = btn_name.to_lowercase();
                     if btn_lower.is_empty() {
                         continue;
                     }
@@ -240,18 +304,19 @@ where
                         }
                     }
 
-                    // Try UIInvokePattern first (works even when window is unfocused),
-                    // then fall back to focus + Enter key.
-                    let invoked = button
+                    // 1) Try native UIA InvokePattern (works even when unfocused).
+                    // 2) Fallback to focus + Enter key, then direct click.
+                    let action_result = match button
                         .get_pattern::<UIInvokePattern>()
                         .and_then(|p| p.invoke())
-                        .is_ok();
-
-                    let action_result = if invoked {
-                        Ok(())
-                    } else {
-                        let _ = button.set_focus();
-                        button.send_keys("{enter}", 10)
+                    {
+                        Ok(_) => Ok(()),
+                        Err(_) => {
+                            let _ = button.set_focus();
+                            button
+                                .send_keys("{enter}", 10)
+                                .or_else(|_| button.click())
+                        }
                     };
 
                     match action_result {
@@ -276,6 +341,15 @@ where
                         }
                     }
                 }
+            }
+
+            if just_detected && !confirmed {
+                let mut s = state.lock().unwrap();
+                s.push_log(format!(
+                    "Đã kết nối cửa sổ Antigravity (quét thấy {} nút)",
+                    total_buttons
+                ));
+                changed = true;
             }
 
             if confirmed {
